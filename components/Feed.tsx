@@ -1,17 +1,18 @@
 import React, { useState, useMemo } from 'react';
 import { FoundItem, LostItem, ItemCategory, User } from '../types';
-import { Calendar, MapPin, Search, PackageOpen, HelpCircle, ArrowRight } from 'lucide-react';
+import { Calendar, MapPin, Search, PackageOpen, HelpCircle, ArrowRight, Trash2 } from 'lucide-react';
 import Leaderboard from './Leaderboard';
 
 interface FeedProps {
   items: FoundItem[];
   lostItems: LostItem[];
   onClaim: (id: string, type: 'found' | 'lost') => void;
+  onDelete: (id: string, type: 'found' | 'lost') => void;
   users: User[];
   user: User | null;
 }
 
-const Feed: React.FC<FeedProps> = ({ items, lostItems, onClaim, users, user }) => {
+const Feed: React.FC<FeedProps> = ({ items, lostItems, onClaim, onDelete, users, user }) => {
   const [viewMode, setViewMode] = useState<'found' | 'lost'>('found');
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<ItemCategory | 'All'>('All');
@@ -196,20 +197,29 @@ const Feed: React.FC<FeedProps> = ({ items, lostItems, onClaim, users, user }) =
                         </div>
                       </div>
 
-                      {viewMode === 'found' ? (
+                      {user?.role === 'Admin' ? (
                         <button
-                          onClick={() => onClaim(item.id, 'found')}
-                          className="w-full bg-slate-900 text-white py-3.5 rounded-xl text-sm font-bold hover:bg-brand transition-all shadow-lg shadow-slate-900/10 active:scale-95 group-hover:translate-y-0 translate-y-2 opacity-0 group-hover:opacity-100 duration-300"
+                          onClick={() => onDelete(item.id, viewMode)}
+                          className="w-full bg-red-500 text-white py-3.5 rounded-xl text-sm font-bold hover:bg-red-600 transition-all shadow-lg shadow-red-500/20 active:scale-95 group-hover:translate-y-0 translate-y-2 opacity-0 group-hover:opacity-100 duration-300"
                         >
-                          This is mine
+                          Delete Item
                         </button>
                       ) : (
-                        <button
-                          onClick={() => onClaim(item.id, 'lost')}
-                          className="w-full bg-white text-slate-900 border border-slate-200 py-3.5 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all active:scale-95 flex items-center justify-center gap-2 group-hover:translate-y-0 translate-y-2 opacity-0 group-hover:opacity-100 duration-300"
-                        >
-                          Found This? <ArrowRight size={16} />
-                        </button>
+                        viewMode === 'found' ? (
+                          <button
+                            onClick={() => onClaim(item.id, 'found')}
+                            className="w-full bg-slate-900 text-white py-3.5 rounded-xl text-sm font-bold hover:bg-brand transition-all shadow-lg shadow-slate-900/10 active:scale-95 group-hover:translate-y-0 translate-y-2 opacity-0 group-hover:opacity-100 duration-300"
+                          >
+                            This is mine
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => onClaim(item.id, 'lost')}
+                            className="w-full bg-white text-slate-900 border border-slate-200 py-3.5 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all active:scale-95 flex items-center justify-center gap-2 group-hover:translate-y-0 translate-y-2 opacity-0 group-hover:opacity-100 duration-300"
+                          >
+                            Found This? <ArrowRight size={16} />
+                          </button>
+                        )
                       )}
                     </div>
                   </div>

@@ -53,7 +53,7 @@ export interface Claim {
   itemId: string;
   userId: string;
   verificationDetails: string;
-  status: 'Pending' | 'Approved' | 'Rejected' | 'HandedOver';
+  status: 'Pending' | 'Approved' | 'Rejected' | 'HandedOver' | 'Reopened';
   handoverPhoto?: string;
   handoverTimestamp?: number;
   pickupLocation?: string;

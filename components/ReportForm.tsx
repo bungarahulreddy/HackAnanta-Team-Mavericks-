@@ -215,8 +215,8 @@ const ReportForm: React.FC<ReportFormProps> = ({ type, foundItems = [], onSubmit
                 </label>
                 <div
                   className={`relative w-full border-2 border-dashed rounded-3xl transition-all duration-300 p-8 flex flex-col items-center justify-center gap-4 group ${formData.image
-                      ? 'border-brand bg-brand/5'
-                      : 'border-slate-200 hover:border-brand hover:bg-slate-50'
+                    ? 'border-brand bg-brand/5'
+                    : 'border-slate-200 hover:border-brand hover:bg-slate-50'
                     }`}
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -264,7 +264,7 @@ const ReportForm: React.FC<ReportFormProps> = ({ type, foundItems = [], onSubmit
                         <Camera size={28} />
                       </div>
                       <div className="text-center space-y-1">
-                        <p className="font-bold text-slate-700">Click to upload reference photo</p>
+                        <p className="font-bold text-slate-700">Click or Drag photo here</p>
                         <p className="text-xs text-slate-400 font-medium">Helps identify matches</p>
                       </div>
                     </label>

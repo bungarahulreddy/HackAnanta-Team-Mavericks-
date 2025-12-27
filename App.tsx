@@ -1,7 +1,10 @@
-
 import React, { useState, useEffect } from 'react';
 import { User, LostItem, FoundItem, Claim, UserRole } from './types';
-import { getStoredData, addLostItemToStore, addFoundItemToStore, addClaimToStore, findOrCreateUser } from './store';
+import {
+  getStoredData, addLostItemToStore, addFoundItemToStore, addClaimToStore,
+  deleteFoundItemInStore,
+  deleteLostItemInStore, findOrCreateUser
+} from './store';
 import Navbar from './components/Navbar';
 import Feed from './components/Feed';
 import ReportForm from './components/ReportForm';
@@ -44,16 +47,16 @@ const AppContent: React.FC = () => {
     const user = findOrCreateUser(loginData.email, loginData.name, loginData.role, password);
 
     if (!user) {
-      addToast("Invalid password! Please try again.", 'error');
-      return;
+      // Toast is optional here since we have inline error now, but keeping it doesn't hurt
+      return false;
     }
 
     // If guest mode, we don't persist the session, but we allow the report to proceed with this user's ID
     if (isGuestMode) {
-      addToast(`Thank you, ${user.name}. Reporting as guest...`, 'info');
+      addToast(`Thank you, ${user.name}.Reporting as guest...`, 'info');
     } else {
       setCurrentUser(user);
-      addToast(`Welcome back, ${user.name}`, 'success');
+      addToast(`Welcome back, ${user.name} `, 'success');
     }
 
     setShowLogin(false);
@@ -85,6 +88,7 @@ const AppContent: React.FC = () => {
       }
       setPendingReport(null);
     }
+    return true;
   };
 
   const handleLogout = () => {
@@ -158,6 +162,16 @@ const AppContent: React.FC = () => {
     addToast("Claim submitted for verification.", 'success');
   };
 
+  const handleDelete = (id: string, type: 'found' | 'lost') => {
+    if (type === 'found') {
+      setData(deleteFoundItemInStore(id));
+      addToast("Item deleted successfully.", 'success');
+    } else {
+      setData(deleteLostItemInStore(id));
+      addToast("Report deleted successfully.", 'success');
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col text-slate-900 font-sans">
       <Navbar
@@ -168,6 +182,7 @@ const AppContent: React.FC = () => {
         }}
         onLogout={handleLogout}
         setView={setView}
+        pendingClaimsCount={data.claims.filter(c => c.status === 'Pending').length}
       />
 
       <main className="flex-grow container mx-auto px-4 py-12">
@@ -176,6 +191,7 @@ const AppContent: React.FC = () => {
             items={data.foundItems}
             lostItems={data.lostItems}
             onClaim={handleInitiateClaim}
+            onDelete={handleDelete}
             users={data.users}
             user={currentUser}
           />
@@ -235,25 +251,26 @@ const AppContent: React.FC = () => {
           <div>
             <h4 className="font-black uppercase tracking-widest text-[10px] text-brand mb-6">Service Hub</h4>
             <ul className="space-y-4 text-slate-400 font-bold text-sm">
-              <li><button onClick={() => setView('home')} className="hover:text-brand transition">Discovery Feed</button></li>
-              <li><button onClick={() => setView('report-lost')} className="hover:text-brand transition">Report Loss</button></li>
-              <li><button onClick={() => setView('report-found')} className="hover:text-brand transition">Report Discovery</button></li>
+              <li><button onClick={() => setView('home')} className="hover:text-brand transition">Hack Ananta</button></li>
             </ul>
           </div>
           <div>
             <h4 className="font-black uppercase tracking-widest text-[10px] text-brand mb-6">Safety HQ</h4>
             <p className="text-slate-400 font-bold text-sm leading-relaxed">
               Campus Security Headquarters<br />
-              Central Hall, Level 0<br />
-              (555) 012-9842<br />
-              ops@klh.edu.in
+              KLH Bachupally
             </p>
           </div>
         </div>
         <div className="container mx-auto px-4 mt-20 pt-8 border-t border-slate-800 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
-            &copy; {new Date().getFullYear()} CampusTrace Operations. All rights reserved.
-          </p>
+          <div className="flex flex-col gap-1">
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+              &copy; {new Date().getFullYear()} CampusTrace Operations. All rights reserved.
+            </p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-brand">
+              Project is built by Team Mavericks
+            </p>
+          </div>
           <div className="flex gap-8 text-[10px] font-black uppercase tracking-widest text-slate-600">
             <span className="hover:text-brand cursor-pointer transition">Privacy Protocol</span>
             <span className="hover:text-brand cursor-pointer transition">Security Standards</span>

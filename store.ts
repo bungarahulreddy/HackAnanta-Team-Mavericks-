@@ -34,14 +34,22 @@ export const setStoredData = (data: AppState) => {
 };
 
 export const findOrCreateUser = (email: string, name: string, role: UserRole, password?: string): User | null => {
+  // Strict Role-Based Authentication
+  if (role === 'Admin') {
+    if (email.toLowerCase() !== 'chaithu@klh.edu.in' || password !== 'klh@345') {
+      return null;
+    }
+  } else {
+    // For all other users (Student, Faculty, Staff), enforce default password
+    if (password !== 'klh@123') {
+      return null;
+    }
+  }
+
   const data = getStoredData();
   const existingUser = data.users.find(u => u.email.toLowerCase() === email.toLowerCase());
 
   if (existingUser) {
-    // Password Check
-    if (password && existingUser.password && existingUser.password !== password) {
-      return null; // Invalid password
-    }
 
     if (existingUser.name !== name || existingUser.role !== role) {
       const updatedUsers = data.users.map(u =>
@@ -106,7 +114,7 @@ export const addClaimToStore = (claim: Claim) => {
   return data;
 };
 
-export const updateClaimStatusInStore = (claimId: string, status: 'Approved' | 'Rejected', pickupLocation?: string, pickupTime?: string) => {
+export const updateClaimStatusInStore = (claimId: string, status: 'Pending' | 'Approved' | 'Rejected' | 'HandedOver' | 'Reopened', pickupLocation?: string, pickupTime?: string) => {
   const data = getStoredData();
   data.claims = data.claims.map(c =>
     c.id === claimId

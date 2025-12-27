@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { LostItem, FoundItem, Claim, User } from '../types';
-import { Shield, Check, X, BarChart3, Users, Clock, ArrowUpRight, Activity, Trash2, Package, Search, Camera, UserCheck, History } from 'lucide-react';
+import { Shield, Check, X, BarChart3, Users, Clock, ArrowUpRight, Activity, Trash2, Package, Search, Camera, UserCheck, History, ShieldAlert } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { generateRecoveryReport } from '../services/geminiService';
 import { updateClaimStatusInStore, deleteFoundItemInStore, deleteLostItemInStore, getStoredData, completeHandoverInStore } from '../store';
@@ -15,12 +15,16 @@ interface AdminDashboardProps {
 
 const AdminDashboard: React.FC<AdminDashboardProps> = ({ lostItems, foundItems, claims, refreshData }) => {
   const [aiReport, setAiReport] = useState<string>('Crunching real-time campus data...');
-  const [tab, setTab] = useState<'claims' | 'database' | 'history'>('database');
+  const [tab, setTab] = useState<'claims' | 'database' | 'history' | 'reopened'>('claims');
   const [dbSubTab, setDbSubTab] = useState<'found' | 'lost'>('found');
   const [capturingClaimId, setCapturingClaimId] = useState<string | null>(null);
   const [approvingClaimId, setApprovingClaimId] = useState<string | null>(null);
   const [reopeningClaimId, setReopeningClaimId] = useState<string | null>(null);
-  const [pickupDetails, setPickupDetails] = useState({ location: 'Central Security Desk', time: '10:00' });
+  /* 
+    Changed default location to empty string as per request.
+    Time defaults to 10:00 (10 AM).
+  */
+  const [pickupDetails, setPickupDetails] = useState({ location: '', time: '10:00' });
   const [cctvRequest, setCctvRequest] = useState({ date: '', timeRange: '', place: '' });
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -63,7 +67,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ lostItems, foundItems, 
     };
   }, [capturingClaimId]);
 
-  const handleClaimAction = (claimId: string, status: 'Approved' | 'Rejected') => {
+  const handleClaimAction = (claimId: string, status: 'Pending' | 'Approved' | 'Rejected') => {
     if (status === 'Approved') {
       setApprovingClaimId(claimId);
     } else {
@@ -75,10 +79,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ lostItems, foundItems, 
   const confirmApproval = () => {
     if (!approvingClaimId) return;
 
-    // Validate Time (08:00 to 18:00)
+    // Validate Location
+    if (!pickupDetails.location.trim()) {
+      alert('Please enter a pickup location.');
+      return;
+    }
+
+    // Validate Time (08:00 to 18:00) logic is constrained by UI, but keeping check
     const [hours] = pickupDetails.time.split(':').map(Number);
-    if (hours < 8 || hours >= 18) {
-      alert('Pickup time must be between 08:00 AM and 06:00 PM');
+    // Allowing up to 17:00 (5 PM) as start time
+    if (hours < 8 || hours > 17) {
+      alert('Pickup time must be between 08:00 AM and 05:00 PM');
       return;
     }
 
@@ -118,7 +129,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ lostItems, foundItems, 
     alert(`CCTV Request Submitted to Security:\n\nDate: ${cctvRequest.date}\nTime: ${cctvRequest.timeRange}\nLocation: ${cctvRequest.place}\n\nCase Reopened.`);
 
     // Revert status to Pending
-    updateClaimStatusInStore(reopeningClaimId, 'Pending');
+    updateClaimStatusInStore(reopeningClaimId, 'Reopened');
     setReopeningClaimId(null);
     setCctvRequest({ date: '', timeRange: '', place: '' });
     refreshData();
@@ -135,6 +146,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ lostItems, foundItems, 
   ];
 
   const getClaimer = (userId: string) => allUsers.find(u => u.id === userId);
+
+  // Helper to update time components
+  const updateTimePart = (type: 'hour' | 'minute', val: number) => {
+    let [h, m] = pickupDetails.time.split(':').map(Number);
+    if (type === 'hour') h = val;
+    if (type === 'minute') m = val;
+    setPickupDetails(prev => ({ ...prev, time: `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}` }));
+  };
+
+  const currentHour = parseInt(pickupDetails.time.split(':')[0]);
+  const currentMinute = parseInt(pickupDetails.time.split(':')[1]);
 
   return (
     <div className="space-y-12 animate-in fade-in duration-500 pb-20">
@@ -177,24 +199,65 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ lostItems, foundItems, 
               <button onClick={() => setApprovingClaimId(null)} className="p-3 hover:bg-slate-100 rounded-full text-slate-400 transition"><X size={24} /></button>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div>
                 <label className="block text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Pickup Location</label>
                 <input
                   type="text"
                   value={pickupDetails.location}
                   onChange={(e) => setPickupDetails({ ...pickupDetails, location: e.target.value })}
-                  className="w-full bg-slate-50 px-4 py-3 rounded-xl border border-slate-200 font-bold text-slate-800 focus:outline-none focus:ring-4 focus:ring-brand-ring"
+                  placeholder="Enter location (e.g. Security Block A)"
+                  className="w-full bg-slate-50 px-4 py-3 rounded-xl border border-slate-200 font-bold text-slate-800 focus:outline-none focus:ring-4 focus:ring-brand-ring placeholder:text-slate-300"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Pickup Time (08:00 - 18:00)</label>
-                <input
-                  type="time"
-                  value={pickupDetails.time}
-                  onChange={(e) => setPickupDetails({ ...pickupDetails, time: e.target.value })}
-                  className="w-full bg-slate-50 px-4 py-3 rounded-xl border border-slate-200 font-bold text-slate-800 focus:outline-none focus:ring-4 focus:ring-brand-ring"
-                />
+
+              <div className="space-y-4">
+                <label className="block text-xs font-black text-slate-500 uppercase tracking-widest">Pickup Time (08:00 AM - 05:00 PM)</label>
+
+                {/* Minutes Input */}
+                <div className="flex items-center gap-3 bg-slate-50 p-2 rounded-xl w-fit mb-4">
+                  <span className="text-xs font-bold text-slate-400 uppercase ml-2">Minutes:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="59"
+                    value={currentMinute}
+                    onChange={(e) => {
+                      let val = parseInt(e.target.value) || 0;
+                      if (val < 0) val = 0;
+                      if (val > 59) val = 59;
+                      updateTimePart('minute', val);
+                    }}
+                    className="w-16 bg-white px-2 py-1 rounded-lg border border-slate-200 font-black text-center focus:outline-none focus:ring-2 focus:ring-brand-ring"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">Select Hour</label>
+                  <div className="grid grid-cols-5 gap-2">
+                    {[8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map(h => {
+                      const displayHour = h > 12 ? h - 12 : h;
+                      const ampm = h >= 12 ? 'PM' : 'AM';
+                      return (
+                        <button
+                          key={h}
+                          onClick={() => updateTimePart('hour', h)}
+                          className={`py-2 rounded-xl font-black text-xs transition-all flex flex-col items-center justify-center gap-0.5 ${currentHour === h ? 'bg-brand text-white shadow-lg ring-2 ring-brand-ring ring-offset-1' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}
+                        >
+                          <span className="text-sm">{displayHour}</span>
+                          <span className={`text-[8px] uppercase tracking-wider ${currentHour === h ? 'text-brand-light' : 'text-slate-400'}`}>{ampm}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-4 p-4 bg-slate-50 rounded-2xl flex items-center justify-between border border-slate-100">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Formatted Time</span>
+                  <span className="text-lg font-black text-slate-800">
+                    {currentHour > 12 ? currentHour - 12 : (currentHour === 0 ? 12 : currentHour)}:{currentMinute.toString().padStart(2, '0')} {currentHour >= 12 ? 'PM' : 'AM'}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -328,6 +391,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ lostItems, foundItems, 
               className={`px-8 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${tab === 'history' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-400 hover:text-slate-600'}`}
             >
               Release History
+            </button>
+            <button
+              onClick={() => setTab('reopened')}
+              className={`px-8 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${tab === 'reopened' ? 'bg-slate-900 text-white shadow-lg' : 'text-slate-400 hover:text-slate-600'}`}
+            >
+              Reopened Cases
             </button>
           </div>
 
@@ -530,6 +599,59 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ lostItems, foundItems, 
                         </div>
                       </div>
                     )
+                  })
+                )}
+              </div>
+            </div>
+          )}
+
+          {tab === 'reopened' && (
+            <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden flex flex-col">
+              <div className="p-8 border-b border-slate-50 flex justify-between items-center bg-slate-50/50">
+                <h2 className="text-2xl font-black text-slate-900 tracking-tight">Reopened Cases</h2>
+                <span className="text-[10px] bg-red-100 text-red-600 px-4 py-1.5 rounded-full font-black uppercase tracking-[0.2em]">Investigation Mode</span>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {claims.filter(c => c.status === 'Reopened').length === 0 ? (
+                  <div className="p-20 text-center text-slate-400 font-bold italic">No active investigations.</div>
+                ) : (
+                  claims.filter(c => c.status === 'Reopened').map(claim => {
+                    const item = foundItems.find(f => f.id === claim.itemId);
+                    const claimer = getClaimer(claim.userId);
+                    return (
+                      <div key={claim.id} className="p-8 hover:bg-slate-50/80 transition-all flex flex-col gap-6">
+                        <div className="flex flex-col md:flex-row gap-8 justify-between items-start">
+                          <div className="space-y-4 flex-grow">
+                            <div className="flex flex-wrap items-center gap-4">
+                              <span className="text-[10px] font-black px-3 py-1.5 rounded-xl uppercase tracking-widest border bg-red-50 text-red-600 border-red-100">
+                                Case ID: {claim.id.substr(0, 6)}
+                              </span>
+                              <span className="text-[10px] text-slate-400 font-black uppercase tracking-widest">{new Date(claim.createdAt).toLocaleString()}</span>
+                            </div>
+                            <h4 className="font-black text-2xl text-slate-800 leading-tight">{item?.name || 'Unknown Item'}</h4>
+                            <div className="bg-slate-50 p-6 rounded-[2rem] border border-slate-200 shadow-inner">
+                              <p className="text-[9px] text-slate-400 uppercase font-black mb-2 tracking-widest">Claimant Details:</p>
+                              <div className="flex items-center gap-4 mb-4">
+                                <div className="w-10 h-10 bg-brand-ring text-brand rounded-full flex items-center justify-center"><Users size={18} /></div>
+                                <div>
+                                  <p className="text-sm font-black text-slate-800">{claimer?.name || 'Unknown'}</p>
+                                  <p className="text-xs font-bold text-slate-400">{claimer?.email || claim.userId}</p>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col gap-3 w-full md:w-64 shrink-0">
+                            <button
+                              onClick={() => setCapturingClaimId(claim.id)}
+                              className="w-full bg-slate-900 text-white px-6 py-5 rounded-2xl font-black hover:bg-slate-800 transition shadow-xl flex items-center justify-center gap-3 animate-pulse"
+                            >
+                              <Camera size={20} /> Resolve & Handover
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
                   })
                 )}
               </div>

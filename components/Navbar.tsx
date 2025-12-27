@@ -8,9 +8,10 @@ interface NavbarProps {
   onLoginClick: () => void;
   onLogout: () => void;
   setView: (view: string) => void;
+  pendingClaimsCount?: number;
 }
 
-const Navbar: React.FC<NavbarProps> = ({ user, onLoginClick, onLogout, setView }) => {
+const Navbar: React.FC<NavbarProps> = ({ user, onLoginClick, onLogout, setView, pendingClaimsCount = 0 }) => {
   const navigate = (v: string) => {
     setView(v);
     window.location.hash = v === 'home' ? '' : v;
@@ -25,8 +26,8 @@ const Navbar: React.FC<NavbarProps> = ({ user, onLoginClick, onLogout, setView }
           className="flex items-center gap-3 cursor-pointer group pl-2"
           onClick={() => navigate('home')}
         >
-          <div className="w-10 h-10 bg-gradient-to-br from-brand to-brand-dark rounded-full flex items-center justify-center shadow-lg group-hover:shadow-brand/25 transition-all duration-300">
-            <img src="/klh_logo.png" alt="CampusTrace" className="w-5 h-5 object-contain brightness-0 invert" />
+          <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-lg group-hover:shadow-brand/25 transition-all duration-300">
+            <img src="/klh_logo.png" alt="CampusTrace" className="w-8 h-8 object-contain" />
           </div>
           <span className="font-display font-bold text-xl tracking-tight text-slate-800 hidden sm:block group-hover:text-brand transition-colors">
             CampusTrace
@@ -60,8 +61,13 @@ const Navbar: React.FC<NavbarProps> = ({ user, onLoginClick, onLogout, setView }
                 </button>
               )}
               {user.role === 'Admin' && (
-                <button onClick={() => navigate('admin')} className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-amber-400 rounded-full text-xs font-bold uppercase tracking-wider hover:bg-slate-800 transition shadow-lg">
+                <button onClick={() => navigate('admin')} className="relative flex items-center gap-2 px-4 py-2 bg-slate-900 text-amber-400 rounded-full text-xs font-bold uppercase tracking-wider hover:bg-slate-800 transition shadow-lg">
                   <ShieldCheck size={14} /> Admin
+                  {pendingClaimsCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] text-white ring-2 ring-white">
+                      {pendingClaimsCount}
+                    </span>
+                  )}
                 </button>
               )}
 
