@@ -1,0 +1,7 @@
+{
+  "name": "CampusTrace - College Lost & Found",
+  "description": "A centralized, AI-powered digital service for college campuses to manage lost and found items efficiently.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
